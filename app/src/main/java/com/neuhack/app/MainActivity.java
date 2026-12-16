@@ -1,20 +1,67 @@
 package com.neuhack.app;
-
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.SystemClock;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Color;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.text.InputType;
+import java.util.Random;
 
 public class MainActivity extends Activity {
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        TextView title = new TextView(this);
-        title.setText("-NEU-HACK");
-        title.setTextSize(28);
-        title.setGravity(Gravity.CENTER);
-
-        setContentView(title);
-    }
+ private final int bg=Color.rgb(12,17,28), panel=Color.rgb(24,33,49), accent=Color.rgb(65,190,255);
+ private EditText camera,ads,gyro; private TextView status,scoreText; private AimView aimView;
+ private int hits=0,misses=0; private long startedAt; private boolean running=false; private final Handler handler=new Handler();
+ private final Runnable timer=new Runnable(){ public void run(){
+  if(!running)return; long left=30000-(SystemClock.elapsedRealtime()-startedAt);
+  if(left<=0){running=false;aimView.setActive(false);int total=hits+misses;int accuracy=total==0?0:Math.round(hits*100f/total);status.setText("Test complete · Accuracy "+accuracy+"%");scoreText.setText("Hits: "+hits+"    Misses: "+misses);return;}
+  status.setText("Aim test running · "+(left/1000+1)+" sec");handler.postDelayed(this,250);
+ }};
+ @Override protected void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);buildScreen();}
+ private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
+ private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
+ private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(18),dp(12),dp(18),dp(18));return l;}
+ private Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(panel));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(48));p.topMargin=dp(8);b.setLayoutParams(p);return b;}
+ private EditText field(LinearLayout root,String title,String initial){TextView t=label(title,13,Color.LTGRAY);t.setPadding(0,dp(8),0,dp(4));root.addView(t);EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(InputType.TYPE_CLASS_NUMBER);e.setText(initial);e.setTextColor(Color.WHITE);e.setPadding(dp(12),dp(8),dp(12),dp(8));e.setBackgroundColor(panel);root.addView(e,new LinearLayout.LayoutParams(-1,dp(48)));return e;}
+ private int val(EditText e){try{return Math.max(0,Math.min(400,Integer.parseInt(e.getText().toString())));}catch(Exception x){return 0;}}
+ private void buildScreen(){
+  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(bg);LinearLayout root=column();
+  TextView title=label("-NEU-HACK",27,Color.WHITE);title.setGravity(Gravity.CENTER);title.setPadding(0,dp(14),0,dp(4));root.addView(title);
+  TextView sub=label("SENSITIVITY & AIM TRAINER",12,accent);sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,dp(18));root.addView(sub);
+  TextView note=label("Offline practice only. No connection to PUBG/BGMI, no gameplay overlay, no automatic aim.",13,Color.LTGRAY);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackgroundColor(panel);root.addView(note);
+  TextView h=label("MY SENSITIVITY",16,Color.WHITE);h.setPadding(0,dp(20),0,dp(8));root.addView(h);
+  camera=field(root,"Camera sensitivity (0–400)","120");ads=field(root,"ADS sensitivity (0–400)","100");gyro=field(root,"Gyroscope sensitivity (0–400)","300");
+  TextView a=label("TRAINING GROUND FEEDBACK",15,Color.WHITE);a.setPadding(0,dp(18),0,dp(8));root.addView(a);
+  root.addView(label("Choose how your aim feels. Adjustments are suggestions only; test them manually in the game.",13,Color.LTGRAY));
+  Button over=button("Aim goes past target · Suggest -5");over.setOnClickListener(v->adjust(-5));root.addView(over);
+  Button under=button("Aim stops short · Suggest +5");under.setOnClickListener(v->adjust(5));root.addView(under);
+  Button keep=button("Aim feels controlled · Keep settings");keep.setOnClickListener(v->status.setText("Recommendation: keep your current values and retest."));root.addView(keep);
+  TextView th=label("30-SECOND AIM TEST",16,Color.WHITE);th.setPadding(0,dp(22),0,dp(8));root.addView(th);
+  status=label("Tap START, then tap the targets as they appear.",13,Color.LTGRAY);root.addView(status);
+  scoreText=label("Hits: 0    Misses: 0",14,Color.WHITE);scoreText.setPadding(0,dp(8),0,dp(8));root.addView(scoreText);
+  aimView=new AimView();root.addView(aimView,new LinearLayout.LayoutParams(-1,dp(230)));
+  Button start=button("START AIM TEST");start.setOnClickListener(v->startTest());root.addView(start);
+  TextView foot=label("Use suggested values manually in Training Ground. This practice score cannot guarantee headshots or zero recoil.",12,Color.LTGRAY);foot.setPadding(0,dp(14),0,dp(10));root.addView(foot);
+  scroll.addView(root);setContentView(scroll);
+ }
+ private void adjust(int d){camera.setText(""+Math.max(0,Math.min(400,val(camera)+d)));ads.setText(""+Math.max(0,Math.min(400,val(ads)+d)));gyro.setText(""+Math.max(0,Math.min(400,val(gyro)+d)));status.setText("Suggested "+(d>0?"+5":"-5")+" applied to all three values. Test in Training Ground before keeping.");}
+ private void startTest(){hits=0;misses=0;running=true;startedAt=SystemClock.elapsedRealtime();scoreText.setText("Hits: 0    Misses: 0");aimView.setActive(true);aimView.moveTarget();status.setText("Aim test running · 30 sec");handler.removeCallbacks(timer);handler.post(timer);}
+ private class AimView extends View{
+  private final Paint p=new Paint(3);private final Random random=new Random();private float x=.5f,y=.5f,radius=dp(19);private boolean active=false;
+  AimView(){super(MainActivity.this);setBackgroundColor(Color.rgb(17,25,39));}
+  void setActive(boolean b){active=b;invalidate();}
+  void moveTarget(){x=.12f+random.nextFloat()*.76f;y=.16f+random.nextFloat()*.68f;invalidate();}
+  @Override protected void onDraw(Canvas c){super.onDraw(c);if(!active){p.setColor(Color.LTGRAY);p.setTextSize(dp(14));c.drawText("Your practice area",dp(16),getHeight()/2f,p);return;}float cx=x*getWidth(),cy=y*getHeight();p.setColor(accent);c.drawCircle(cx,cy,radius,p);p.setColor(Color.WHITE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));c.drawCircle(cx,cy,radius*.48f,p);p.setStyle(Paint.Style.FILL);}
+  @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN&&active){float dx=e.getX()-x*getWidth(),dy=e.getY()-y*getHeight();if(dx*dx+dy*dy<=radius*radius){hits++;moveTarget();}else misses++;scoreText.setText("Hits: "+hits+"    Misses: "+misses);return true;}return true;}
+ }
+ @Override protected void onDestroy(){running=false;handler.removeCallbacksAndMessages(null);super.onDestroy();}
 }
