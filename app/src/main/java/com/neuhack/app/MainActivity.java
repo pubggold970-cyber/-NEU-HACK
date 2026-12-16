@@ -14,12 +14,16 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
+import java.util.HashMap;
+import java.util.Map;
 import android.text.InputType;
 import java.util.Random;
 
 public class MainActivity extends Activity {
  private final int bg=Color.rgb(12,17,28), panel=Color.rgb(24,33,49), accent=Color.rgb(65,190,255);
- private EditText camera,ads,gyro; private TextView status,scoreText; private AimView aimView;
+ private EditText camera,ads,gyro; private TextView status,scoreText; private AimView aimView; private Spinner scopePicker; private String selectedScope="No Scope"; private boolean pickerReady=false; private final Map<String,int[]> scopeValues=new HashMap<>();
  private int hits=0,misses=0; private long startedAt; private boolean running=false; private final Handler handler=new Handler();
  private final Runnable timer=new Runnable(){ public void run(){
   if(!running)return; long left=30000-(SystemClock.elapsedRealtime()-startedAt);
@@ -39,7 +43,12 @@ public class MainActivity extends Activity {
   TextView sub=label("SENSITIVITY & AIM TRAINER",12,accent);sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,dp(18));root.addView(sub);
   TextView note=label("Offline practice only. No connection to PUBG/BGMI, no gameplay overlay, no automatic aim.",13,Color.LTGRAY);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackgroundColor(panel);root.addView(note);
   TextView h=label("MY SENSITIVITY",16,Color.WHITE);h.setPadding(0,dp(20),0,dp(8));root.addView(h);
+  TextView scopeLabel=label("SCOPE / SIGHT",13,Color.LTGRAY);scopeLabel.setPadding(0,dp(8),0,dp(4));root.addView(scopeLabel);
+  scopePicker=new Spinner(this);String[] scopes={"No Scope","Red Dot","Holographic","2x Scope","3x Scope","4x Scope","6x Scope","8x Scope"};ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,scopes);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);scopePicker.setAdapter(adapter);root.addView(scopePicker,new LinearLayout.LayoutParams(-1,dp(48)));
+  scopeValues.put("No Scope",new int[]{120,100,300});scopeValues.put("Red Dot",new int[]{120,100,300});scopeValues.put("Holographic",new int[]{120,100,300});scopeValues.put("2x Scope",new int[]{120,100,300});scopeValues.put("3x Scope",new int[]{120,100,300});scopeValues.put("4x Scope",new int[]{120,100,300});scopeValues.put("6x Scope",new int[]{120,100,300});scopeValues.put("8x Scope",new int[]{120,100,300});
   camera=field(root,"Camera sensitivity (0–400)","120");ads=field(root,"ADS sensitivity (0–400)","100");gyro=field(root,"Gyroscope sensitivity (0–400)","300");
+  scopePicker.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){if(pickerReady)saveScopeValues();selectedScope=scopes[position];loadScopeValues();}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
+  pickerReady=true;
   TextView a=label("TRAINING GROUND FEEDBACK",15,Color.WHITE);a.setPadding(0,dp(18),0,dp(8));root.addView(a);
   root.addView(label("Choose how your aim feels. Adjustments are suggestions only; test them manually in the game.",13,Color.LTGRAY));
   Button over=button("Aim goes past target · Suggest -5");over.setOnClickListener(v->adjust(-5));root.addView(over);
@@ -53,7 +62,9 @@ public class MainActivity extends Activity {
   TextView foot=label("Use suggested values manually in Training Ground. This practice score cannot guarantee headshots or zero recoil.",12,Color.LTGRAY);foot.setPadding(0,dp(14),0,dp(10));root.addView(foot);
   scroll.addView(root);setContentView(scroll);
  }
- private void adjust(int d){camera.setText(""+Math.max(0,Math.min(400,val(camera)+d)));ads.setText(""+Math.max(0,Math.min(400,val(ads)+d)));gyro.setText(""+Math.max(0,Math.min(400,val(gyro)+d)));status.setText("Suggested "+(d>0?"+5":"-5")+" applied to all three values. Test in Training Ground before keeping.");}
+ private void saveScopeValues(){if(camera!=null&&ads!=null&&gyro!=null)scopeValues.put(selectedScope,new int[]{val(camera),val(ads),val(gyro)});}
+ private void loadScopeValues(){int[] v=scopeValues.get(selectedScope);if(v==null)return;camera.setText(""+v[0]);ads.setText(""+v[1]);gyro.setText(""+v[2]);if(status!=null)status.setText(selectedScope+" settings loaded. Test this sight in Training Ground.");}
+ private void adjust(int d){camera.setText(""+Math.max(0,Math.min(400,val(camera)+d)));ads.setText(""+Math.max(0,Math.min(400,val(ads)+d)));gyro.setText(""+Math.max(0,Math.min(400,val(gyro)+d)));saveScopeValues();status.setText(selectedScope+": suggested "+(d>0?"+5":"-5")+" on all three values. Test manually before keeping.");}
  private void startTest(){hits=0;misses=0;running=true;startedAt=SystemClock.elapsedRealtime();scoreText.setText("Hits: 0    Misses: 0");aimView.setActive(true);aimView.moveTarget();status.setText("Aim test running · 30 sec");handler.removeCallbacks(timer);handler.post(timer);}
  private class AimView extends View{
   private final Paint p=new Paint(3);private final Random random=new Random();private float x=.5f,y=.5f,radius=dp(19);private boolean active=false;
