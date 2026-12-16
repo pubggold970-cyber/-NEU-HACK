@@ -26,11 +26,11 @@ import java.util.Random;
 public class MainActivity extends Activity {
  private final int bg=Color.rgb(12,17,28), panel=Color.rgb(24,33,49), accent=Color.rgb(65,190,255);
  private EditText camera,ads,gyro; private TextView status,scoreText,captureStatus; private AimView aimView; private Spinner scopePicker,weaponPicker; private String selectedScope="No Scope",selectedWeapon="M416"; private boolean pickerReady=false; private final Map<String,int[]> scopeValues=new HashMap<>(); private android.content.SharedPreferences prefs; private static final int CAPTURE_REQUEST=704;
- private int hits=0,misses=0; private long startedAt; private boolean running=false; private final Handler handler=new Handler();
+ private int hits=0,misses=0,headshots=0,shots=0; private long startedAt,lastTargetMove; private boolean running=false; private final Handler handler=new Handler();
  private final Runnable timer=new Runnable(){ public void run(){
   if(!running)return; long left=30000-(SystemClock.elapsedRealtime()-startedAt);
-  if(left<=0){running=false;aimView.setActive(false);int total=hits+misses;int accuracy=total==0?0:Math.round(hits*100f/total);status.setText("Test complete · Accuracy "+accuracy+"%");scoreText.setText("Hits: "+hits+"    Misses: "+misses);return;}
-  status.setText("Aim test running · "+(left/1000+1)+" sec");handler.postDelayed(this,250);
+  if(left<=0){running=false;aimView.setActive(false);int total=hits+misses;int accuracy=total==0?0:Math.round(hits*100f/total);status.setText("Practice complete · Accuracy "+accuracy+"% · Headshots "+headshots);scoreText.setText("Shots: "+shots+"    Hits: "+hits+"    Headshots: "+headshots+"    Misses: "+misses);return;}
+  if(SystemClock.elapsedRealtime()-lastTargetMove>1100){aimView.moveTarget();lastTargetMove=SystemClock.elapsedRealtime();}status.setText("Training Ground running · "+(left/1000+1)+" sec");handler.postDelayed(this,250);
  }};
  @Override protected void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);buildScreen();}
  private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
@@ -66,12 +66,12 @@ public class MainActivity extends Activity {
   Button over=button("Aim goes past target · Suggest -5");over.setOnClickListener(v->adjust(-5));root.addView(over);
   Button under=button("Aim stops short · Suggest +5");under.setOnClickListener(v->adjust(5));root.addView(under);
   Button keep=button("Aim feels controlled · Keep settings");keep.setOnClickListener(v->status.setText("Recommendation: keep your current values and retest."));root.addView(keep);
-  TextView th=label("30-SECOND AIM TEST",16,Color.WHITE);th.setPadding(0,dp(22),0,dp(8));root.addView(th);
-  status=label("Tap START, then tap the targets as they appear.",13,Color.LTGRAY);root.addView(status);
-  scoreText=label("Hits: 0    Misses: 0",14,Color.WHITE);scoreText.setPadding(0,dp(8),0,dp(8));root.addView(scoreText);
+  TextView th=label("TRAINING GROUND",16,Color.WHITE);th.setPadding(0,dp(22),0,dp(8));root.addView(th);
+  status=label("Tap START, then tap anywhere in the range to fire one practice bullet.",13,Color.LTGRAY);root.addView(status);
+  scoreText=label("Shots: 0    Hits: 0    Headshots: 0    Misses: 0",14,Color.WHITE);scoreText.setPadding(0,dp(8),0,dp(8));root.addView(scoreText);
   aimView=new AimView();root.addView(aimView,new LinearLayout.LayoutParams(-1,dp(230)));
-  Button start=button("START AIM TEST");start.setOnClickListener(v->startTest());root.addView(start);
-  TextView foot=label("Use suggested values manually in Training Ground. This practice score cannot guarantee headshots or zero recoil.",12,Color.LTGRAY);foot.setPadding(0,dp(14),0,dp(10));root.addView(foot);
+  Button start=button("START TRAINING GROUND");start.setOnClickListener(v->startTest());root.addView(start);
+  TextView foot=label("This is an offline aim simulator. Each tap is one practice bullet; it does not control PUBG/BGMI or guarantee the same in-game recoil.",12,Color.LTGRAY);foot.setPadding(0,dp(14),0,dp(10));root.addView(foot);
   scroll.addView(root);setContentView(scroll);
  }
  private String profileKey(){return selectedWeapon+"|"+selectedScope;}
@@ -81,14 +81,14 @@ public class MainActivity extends Activity {
  @Override protected void onResume(){super.onResume();if(captureStatus!=null)refreshCaptureStatus();}
  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){super.onActivityResult(requestCode,resultCode,data);if(requestCode==CAPTURE_REQUEST&&resultCode==RESULT_OK&&data!=null){Intent i=new Intent(this,ScreenAnalysisService.class);i.putExtra("resultCode",resultCode);i.putExtra("data",data);if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);captureStatus.setText("Screen capture started. Switch to Training Ground.");}}
  private void adjust(int d){camera.setText(""+Math.max(0,Math.min(400,val(camera)+d)));ads.setText(""+Math.max(0,Math.min(400,val(ads)+d)));gyro.setText(""+Math.max(0,Math.min(400,val(gyro)+d)));saveScopeValues();status.setText(selectedWeapon+" · "+selectedScope+": suggested "+(d>0?"+5":"-5")+" on all three values. Test manually before keeping.");}
- private void startTest(){hits=0;misses=0;running=true;startedAt=SystemClock.elapsedRealtime();scoreText.setText("Hits: 0    Misses: 0");aimView.setActive(true);aimView.moveTarget();status.setText("Aim test running · 30 sec");handler.removeCallbacks(timer);handler.post(timer);}
+ private void startTest(){hits=0;misses=0;headshots=0;shots=0;running=true;startedAt=SystemClock.elapsedRealtime();lastTargetMove=startedAt;scoreText.setText("Shots: 0    Hits: 0    Headshots: 0    Misses: 0");aimView.setActive(true);aimView.moveTarget();status.setText("Training Ground running · 30 sec");handler.removeCallbacks(timer);handler.post(timer);}
  private class AimView extends View{
-  private final Paint p=new Paint(3);private final Random random=new Random();private float x=.5f,y=.5f,radius=dp(19);private boolean active=false;
+  private final Paint p=new Paint(3);private final Random random=new Random();private float x=.5f,y=.5f,radius=dp(28);private boolean active=false;
   AimView(){super(MainActivity.this);setBackgroundColor(Color.rgb(17,25,39));}
   void setActive(boolean b){active=b;invalidate();}
   void moveTarget(){x=.12f+random.nextFloat()*.76f;y=.16f+random.nextFloat()*.68f;invalidate();}
-  @Override protected void onDraw(Canvas c){super.onDraw(c);if(!active){p.setColor(Color.LTGRAY);p.setTextSize(dp(14));c.drawText("Your practice area",dp(16),getHeight()/2f,p);return;}float cx=x*getWidth(),cy=y*getHeight();p.setColor(accent);c.drawCircle(cx,cy,radius,p);p.setColor(Color.WHITE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));c.drawCircle(cx,cy,radius*.48f,p);p.setStyle(Paint.Style.FILL);}
-  @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN&&active){float dx=e.getX()-x*getWidth(),dy=e.getY()-y*getHeight();if(dx*dx+dy*dy<=radius*radius){hits++;moveTarget();}else misses++;scoreText.setText("Hits: "+hits+"    Misses: "+misses);return true;}return true;}
+  @Override protected void onDraw(Canvas c){super.onDraw(c);if(!active){p.setColor(Color.LTGRAY);p.setTextSize(dp(14));c.drawText("Your practice area",dp(16),getHeight()/2f,p);return;}float cx=x*getWidth(),cy=y*getHeight();p.setColor(accent);c.drawCircle(cx,cy,radius,p);p.setColor(Color.WHITE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));c.drawCircle(cx,cy,radius*.48f,p);p.setStyle(Paint.Style.FILL);p.setColor(Color.rgb(255,190,70));c.drawCircle(cx,cy-radius*.55f,radius*.24f,p);}
+  @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN&&active){shots++;float dx=e.getX()-x*getWidth(),dy=e.getY()-y*getHeight();float d2=dx*dx+dy*dy;if(d2<=radius*radius){hits++;float headY=dy+radius*.55f;if(d2<=radius*radius*.18f && Math.abs(headY)<=radius*.24f)headshots++;}else misses++;moveTarget();scoreText.setText("Shots: "+shots+"    Hits: "+hits+"    Headshots: "+headshots+"    Misses: "+misses);return true;}return true;}
  }
  @Override protected void onDestroy(){running=false;handler.removeCallbacksAndMessages(null);super.onDestroy();}
 }
