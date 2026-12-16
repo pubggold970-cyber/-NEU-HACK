@@ -1,5 +1,7 @@
 package com.neuhack.app;
 import android.app.Activity;
+import android.content.Intent;
+import android.media.projection.MediaProjectionManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.SystemClock;
@@ -23,7 +25,7 @@ import java.util.Random;
 
 public class MainActivity extends Activity {
  private final int bg=Color.rgb(12,17,28), panel=Color.rgb(24,33,49), accent=Color.rgb(65,190,255);
- private EditText camera,ads,gyro; private TextView status,scoreText; private AimView aimView; private Spinner scopePicker, weaponPicker; private String selectedScope="No Scope", selectedWeapon="M416"; private boolean pickerReady=false; private final Map<String,int[]> scopeValues=new HashMap<>(); private android.content.SharedPreferences prefs;
+ private EditText camera,ads,gyro; private TextView status,scoreText,captureStatus; private AimView aimView; private Spinner scopePicker,weaponPicker; private String selectedScope="No Scope",selectedWeapon="M416"; private boolean pickerReady=false; private final Map<String,int[]> scopeValues=new HashMap<>(); private android.content.SharedPreferences prefs; private static final int CAPTURE_REQUEST=704;
  private int hits=0,misses=0; private long startedAt; private boolean running=false; private final Handler handler=new Handler();
  private final Runnable timer=new Runnable(){ public void run(){
   if(!running)return; long left=30000-(SystemClock.elapsedRealtime()-startedAt);
@@ -49,7 +51,7 @@ public class MainActivity extends Activity {
   camera=field(root,"Camera sensitivity (0–400)","120");ads=field(root,"ADS sensitivity (0–400)","100");gyro=field(root,"Gyroscope sensitivity (0–400)","300");
   scopePicker.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){if(pickerReady)saveScopeValues();selectedScope=scopes[position];loadScopeValues();}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
   pickerReady=true;
-  TextView a=label("TRAINING GROUND FEEDBACK",15,Color.WHITE);a.setPadding(0,dp(18),0,dp(8));root.addView(a);
+  TextView capHead=label("LIVE SCREEN ANALYSIS",16,Color.WHITE);capHead.setPadding(0,dp(22),0,dp(8));root.addView(capHead);\n  root.addView(label("Start screen capture, switch to Training Ground, fire normally, then return here to review the screen-motion measurement. No game control.",13,Color.LTGRAY));\n  captureStatus=label("Screen capture is off.",13,Color.LTGRAY);captureStatus.setPadding(0,dp(8),0,dp(4));root.addView(captureStatus);\n  Button capture=button("START SCREEN ANALYSIS");capture.setOnClickListener(v->{MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);startActivityForResult(m.createScreenCaptureIntent(),CAPTURE_REQUEST);});root.addView(capture);\n  Button stopCapture=button("STOP SCREEN ANALYSIS");stopCapture.setOnClickListener(v->stopService(new Intent(this,ScreenAnalysisService.class)));root.addView(stopCapture);\n  Button refreshCapture=button("REFRESH ANALYSIS RESULT");refreshCapture.setOnClickListener(v->refreshCaptureStatus());root.addView(refreshCapture);\n  TextView a=label("TRAINING GROUND FEEDBACK",15,Color.WHITE);a.setPadding(0,dp(18),0,dp(8));root.addView(a);
   root.addView(label("Choose how your aim feels. Adjustments are suggestions only; test them manually in the game.",13,Color.LTGRAY));
   Button over=button("Aim goes past target · Suggest -5");over.setOnClickListener(v->adjust(-5));root.addView(over);
   Button under=button("Aim stops short · Suggest +5");under.setOnClickListener(v->adjust(5));root.addView(under);
