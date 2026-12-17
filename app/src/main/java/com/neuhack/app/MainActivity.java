@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(bg);LinearLayout root=column();
   TextView title=label("-NEU-HACK",27,Color.WHITE);title.setGravity(Gravity.CENTER);title.setPadding(0,dp(14),0,dp(4));root.addView(title);
   TextView sub=label("SENSITIVITY & AIM TRAINER",12,accent);sub.setGravity(Gravity.CENTER);sub.setPadding(0,0,0,dp(18));root.addView(sub);
-  TextView note=label("Offline practice only. No connection to PUBG/BGMI, no gameplay overlay, no automatic aim.",13,Color.LTGRAY);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackgroundColor(panel);root.addView(note);
+  TextView note=label("Offline practice and optional advice overlay. No automatic aim or game-control functions.",13,Color.LTGRAY);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackgroundColor(panel);root.addView(note);
   TextView h=label("MY SENSITIVITY",16,Color.WHITE);h.setPadding(0,dp(20),0,dp(8));root.addView(h);
   prefs=getSharedPreferences("weapon_scope_profiles",MODE_PRIVATE);
   TextView gunLabel=label("GUN",13,Color.LTGRAY);gunLabel.setPadding(0,dp(8),0,dp(4));root.addView(gunLabel);
@@ -56,6 +56,10 @@ public class MainActivity extends Activity {
   weaponPicker.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){if(pickerReady)saveScopeValues();selectedWeapon=weapons[position];loadScopeValues();}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
   scopePicker.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){if(pickerReady)saveScopeValues();selectedScope=scopes[position];loadScopeValues();}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
   pickerReady=true;loadScopeValues();
+  TextView overlayHead=label("BGMI TRAINING GROUND COACH",16,Color.WHITE);overlayHead.setPadding(0,dp(22),0,dp(8));root.addView(overlayHead);
+  root.addView(label("Show a small movable advice panel over BGMI. It does not read enemy/game data or change game settings.",13,Color.LTGRAY));
+  Button showCoach=button("SHOW FLOATING COACH");showCoach.setOnClickListener(v->{if(android.os.Build.VERSION.SDK_INT>=23&&!android.provider.Settings.canDrawOverlays(this)){Intent permission=new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+getPackageName()));startActivity(permission);}else{startService(new Intent(this,FloatingCoachService.class));status.setText("Floating coach started. Switch to BGMI Training Ground.");}});root.addView(showCoach);
+  Button hideCoach=button("HIDE FLOATING COACH");hideCoach.setOnClickListener(v->stopService(new Intent(this,FloatingCoachService.class)));root.addView(hideCoach);
   TextView capHead=label("LIVE SCREEN ANALYSIS",16,Color.WHITE);capHead.setPadding(0,dp(22),0,dp(8));root.addView(capHead);
   root.addView(label("Start screen capture, switch to Training Ground, fire normally, then return here to review the screen-motion measurement. No game control.",13,Color.LTGRAY));
   captureStatus=label("Screen capture is off.",13,Color.LTGRAY);captureStatus.setPadding(0,dp(8),0,dp(4));root.addView(captureStatus);

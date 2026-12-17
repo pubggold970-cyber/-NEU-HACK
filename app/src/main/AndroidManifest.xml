@@ -2,13 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <application
         android:usesCleartextTraffic="false"
         android:allowBackup="false"
         android:label="-NEU-HACK"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <service android:name=".ScreenAnalysisService" android:exported="false" android:foregroundServiceType="mediaProjection" />
+        <service android:name=".FloatingCoachService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-requested floating training advice panel over other apps" />
+        </service>
         <activity
             android:name=".MainActivity"
             android:exported="true">
