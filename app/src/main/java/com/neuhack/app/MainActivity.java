@@ -82,7 +82,8 @@ public class MainActivity extends Activity {
   TextView foot=label("This is an offline aim simulator. Each tap is one practice bullet; it does not control PUBG/BGMI or guarantee the same in-game recoil.",12,Color.LTGRAY);foot.setPadding(0,dp(14),0,dp(10));root.addView(foot);
   scroll.addView(root);setContentView(scroll);
  }
- private int parseStat(EditText e){try{return Math.max(0,Math.min(100000,Integer.parseInt(e.getText().toString().trim())));}catch(Exception x){return 0;}}\n private String profileKey(){return selectedWeapon+"|"+selectedScope;}
+ private int parseStat(EditText e){try{return Math.max(0,Math.min(100000,Integer.parseInt(e.getText().toString().trim())));}catch(Exception x){return 0;}}
+ private String profileKey(){return selectedWeapon+"|"+selectedScope;}
  private void saveScopeValues(){if(camera!=null&&ads!=null&&gyro!=null){String k=profileKey();int[] v={val(camera),val(ads),val(gyro)};scopeValues.put(k,v);prefs.edit().putInt(k+"_camera",v[0]).putInt(k+"_ads",v[1]).putInt(k+"_gyro",v[2]).apply();}}
  private void loadScopeValues(){String k=profileKey();int[] v=scopeValues.get(k);if(v==null){v=new int[]{prefs.getInt(k+"_camera",120),prefs.getInt(k+"_ads",100),prefs.getInt(k+"_gyro",300)};scopeValues.put(k,v);}camera.setText(""+v[0]);ads.setText(""+v[1]);gyro.setText(""+v[2]);if(status!=null)status.setText(selectedWeapon+" · "+selectedScope+" profile loaded.");}
  private void refreshCaptureStatus(){android.content.SharedPreferences p=getSharedPreferences("screen_analysis",MODE_PRIVATE);captureStatus.setText("Capture: "+(p.getBoolean("active",false)?"ON":"OFF")+" · Frames: "+p.getLong("frames",0)+" · Screen motion: "+p.getInt("motion",0)+"/100");}
