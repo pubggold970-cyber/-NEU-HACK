@@ -19,7 +19,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class FloatingCoachService extends Service {
- private static final String CHANNEL="neu_hack_coach";\n private WindowManager wm; private View panel; private TextView advice;
+ private static final String CHANNEL="neu_hack_coach";
+ private WindowManager wm; private View panel; private TextView advice;
  private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
  private TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(Color.WHITE);return t;}
  private Button button(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(35,57,78)));return b;}
