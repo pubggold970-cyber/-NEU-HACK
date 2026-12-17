@@ -79,22 +79,43 @@ public class ScreenAnalysisService extends Service {
    Image.Plane plane=image.getPlanes()[0];
    ByteBuffer buffer=plane.getBuffer();
    int row=plane.getRowStride(),pixel=plane.getPixelStride();
-   int cols=16,rows=16;int[] sample=new int[cols*rows];int n=0;
-   int left=width/4,top=height/4,regionW=width/2,regionH=height/2;
+   final int cols=12,rows=12;
+   int[] sample=new int[cols*rows];
+   int[] zoneMotion=new int[9];
+   int n=0;
    for(int gy=0;gy<rows;gy++)for(int gx=0;gx<cols;gx++){
-    int x=left+(gx*regionW/cols),y=top+(gy*regionH/rows);
+    int x=(gx*width/cols)+width/(cols*2);
+    int y=(gy*height/rows)+height/(rows*2);
     int index=y*row+x*pixel;
     if(index+2>=buffer.limit()){sample[n++]=0;continue;}
     int rr=buffer.get(index)&255,gg=buffer.get(index+1)&255,bb=buffer.get(index+2)&255;
     sample[n++]=(rr*30+gg*59+bb*11)/100;
    }
+   int moving=0;
    if(previous!=null){
-    long diff=0;for(int i=0;i<sample.length;i++)diff+=Math.abs(sample[i]-previous[i]);
+    long diff=0;
+    for(int i=0;i<sample.length;i++){
+     int delta=Math.abs(sample[i]-previous[i]);
+     diff+=delta;
+     if(delta>=22){
+      moving++;
+      int gx=i%cols,gy=i/cols;
+      int zone=(gy<4?0:gy<8?1:2)*3+(gx<4?0:gx<8?1:2);
+      zoneMotion[zone]++;
+     }
+    }
     int instant=(int)Math.min(100,(diff/(sample.length*255.0))*500.0);
     motion=(motion*3+instant)/4;
    }
    previous=sample;frames++;
-   prefs.edit().putLong("frames",frames).putInt("motion",motion).putBoolean("active",true).apply();
+   String[] names={"Top-left","Top","Top-right","Left","Center","Right","Bottom-left","Bottom","Bottom-right"};
+   int best=-1,bestCount=0;
+   for(int i=0;i<zoneMotion.length;i++)if(zoneMotion[i]>bestCount){bestCount=zoneMotion[i];best=i;}
+   String zoneSummary="No clear movement";
+   if(best>=0&&bestCount>=2)zoneSummary=names[best]+" ("+bestCount+" moving samples)";
+   prefs.edit().putLong("frames",frames).putInt("motion",motion)
+    .putInt("moving_cells",moving).putString("motion_zone",zoneSummary)
+    .putBoolean("active",true).apply();
   }catch(Exception ignored){}finally{if(image!=null)image.close();}
  }
  @Override public void onDestroy(){
