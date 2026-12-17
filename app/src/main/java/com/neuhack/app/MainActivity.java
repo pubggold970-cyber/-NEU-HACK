@@ -72,9 +72,17 @@ public class MainActivity extends Activity {
   scoreText=label("Shots: 0    Hits: 0    Headshots: 0    Misses: 0",14,Color.WHITE);scoreText.setPadding(0,dp(8),0,dp(8));root.addView(scoreText);
   aimView=new AimView();root.addView(aimView,new LinearLayout.LayoutParams(-1,dp(230)));
   Button start=button("START TRAINING GROUND");start.setOnClickListener(v->startTest());root.addView(start);
+  TextView statsHead=label("MATCH STATS & HISTORY",16,Color.WHITE);statsHead.setPadding(0,dp(22),0,dp(8));root.addView(statsHead);
+  root.addView(label("Record your own match results. These values are entered by you; they are not read from BGMI.",13,Color.LTGRAY));
+  EditText matchKills=field(root,"Kills","0");EditText matchDamage=field(root,"Damage","0");EditText matchSurvival=field(root,"Survival time (minutes)","0");
+  TextView matchSummary=label("",13,Color.LTGRAY);matchSummary.setPadding(0,dp(8),0,dp(8));root.addView(matchSummary);
+  android.content.SharedPreferences matchPrefs=getSharedPreferences("match_stats",MODE_PRIVATE);
+  Button saveMatch=button("SAVE MATCH RESULT");saveMatch.setOnClickListener(v->{int k=parseStat(matchKills),d=parseStat(matchDamage),m=parseStat(matchSurvival);int count=matchPrefs.getInt("count",0)+1;int totalKills=matchPrefs.getInt("kills",0)+k;int totalDamage=matchPrefs.getInt("damage",0)+d;String entry="Match "+count+" · "+k+" kills · "+d+" damage · "+m+" min";String history=entry+"\\n"+matchPrefs.getString("history","");String[] lines=history.split("\\n");StringBuilder recent=new StringBuilder();for(int i=0;i<Math.min(5,lines.length);i++){if(i>0)recent.append("\\n");recent.append(lines[i]);}matchPrefs.edit().putInt("count",count).putInt("kills",totalKills).putInt("damage",totalDamage).putString("history",recent.toString()).apply();matchSummary.setText("Saved matches: "+count+" · Total kills: "+totalKills+" · Total damage: "+totalDamage+"\\nRecent results:\\n"+recent);status.setText("Match result saved on this device.");});root.addView(saveMatch);
+  matchSummary.setText("Saved matches: "+matchPrefs.getInt("count",0)+" · Total kills: "+matchPrefs.getInt("kills",0)+" · Total damage: "+matchPrefs.getInt("damage",0)+"\\nRecent results:\\n"+matchPrefs.getString("history","No match saved yet."));
   TextView foot=label("This is an offline aim simulator. Each tap is one practice bullet; it does not control PUBG/BGMI or guarantee the same in-game recoil.",12,Color.LTGRAY);foot.setPadding(0,dp(14),0,dp(10));root.addView(foot);
   scroll.addView(root);setContentView(scroll);
  }
+ private int parseStat(EditText e){try{return Math.max(0,Math.min(100000,Integer.parseInt(e.getText().toString().trim())));}catch(Exception x){return 0;}}
  private String profileKey(){return selectedWeapon+"|"+selectedScope;}
  private void saveScopeValues(){if(camera!=null&&ads!=null&&gyro!=null){String k=profileKey();int[] v={val(camera),val(ads),val(gyro)};scopeValues.put(k,v);prefs.edit().putInt(k+"_camera",v[0]).putInt(k+"_ads",v[1]).putInt(k+"_gyro",v[2]).apply();}}
  private void loadScopeValues(){String k=profileKey();int[] v=scopeValues.get(k);if(v==null){v=new int[]{prefs.getInt(k+"_camera",120),prefs.getInt(k+"_ads",100),prefs.getInt(k+"_gyro",300)};scopeValues.put(k,v);}camera.setText(""+v[0]);ads.setText(""+v[1]);gyro.setText(""+v[2]);if(status!=null)status.setText(selectedWeapon+" · "+selectedScope+" profile loaded.");}
