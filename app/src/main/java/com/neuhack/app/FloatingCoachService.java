@@ -1,6 +1,9 @@
 package com.neuhack.app;
 
 import android.app.Service;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
@@ -16,11 +19,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class FloatingCoachService extends Service {
- private WindowManager wm; private View panel; private TextView advice;
+ private static final String CHANNEL="neu_hack_coach";\n private WindowManager wm; private View panel; private TextView advice;
  private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
  private TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(Color.WHITE);return t;}
  private Button button(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(35,57,78)));return b;}
- @Override public void onCreate(){super.onCreate();if(!Settings.canDrawOverlays(this)){stopSelf();return;}wm=(WindowManager)getSystemService(WINDOW_SERVICE);build();}
+ @Override public void onCreate(){super.onCreate();if(!Settings.canDrawOverlays(this)){stopSelf();return;}if(Build.VERSION.SDK_INT>=26){NotificationChannel ch=new NotificationChannel(CHANNEL,"Training coach",NotificationManager.IMPORTANCE_LOW);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);startForeground(705,new Notification.Builder(this,CHANNEL).setContentTitle("NEU-HACK training coach").setContentText("Floating advice panel is active").setSmallIcon(android.R.drawable.ic_menu_info_details).build());}else{startForeground(705,new Notification.Builder(this).setContentTitle("NEU-HACK training coach").setContentText("Floating advice panel is active").setSmallIcon(android.R.drawable.ic_menu_info_details).build());}wm=(WindowManager)getSystemService(WINDOW_SERVICE);build();}
  private void build(){
   LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(10),dp(8),dp(10),dp(8));box.setBackgroundColor(Color.rgb(18,27,42));
   TextView head=text("NEU-HACK · TRAINING COACH   ⋮",13);head.setPadding(0,0,0,dp(6));box.addView(head);
